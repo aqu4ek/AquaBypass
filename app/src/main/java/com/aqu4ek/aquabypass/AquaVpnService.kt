@@ -14,6 +14,7 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicInteger
@@ -53,7 +54,7 @@ class AquaVpnService : VpnService() {
 
     private var tunPfd: ParcelFileDescriptor? = null
     private var readThread: Thread? = null
-    private var workers = Executors.newCachedThreadPool()
+    private var workers: ExecutorService? = null
     @Volatile
     private var stopping = true
     @Volatile
@@ -118,7 +119,7 @@ class AquaVpnService : VpnService() {
             .addAddress(TUN_ADDRESS, 32)
             .addDnsServer(VIRTUAL_DNS1)
             .addRoute(VIRTUAL_DNS1, 32)
-            .setMtu(4096)
+            .setMtu(4200)
 
         if (secondary != null) {
             builder.addDnsServer(VIRTUAL_DNS2)
@@ -144,7 +145,7 @@ class AquaVpnService : VpnService() {
         upstreams = resolved
         roundRobin.set(0)
         stopping = false
-        workers = Executors.newCachedThreadPool()
+        workers = Executors.newFixedThreadPool(4)
         isRunning = true
         DnsStore.setActiveId(this, id)
         startForeground(NOTIF_ID, buildNotification(name, primary, secondary))
@@ -165,8 +166,8 @@ class AquaVpnService : VpnService() {
         }
         readThread?.interrupt()
         readThread = null
-        workers.shutdownNow()
-        workers = Executors.newCachedThreadPool()
+        workers?.shutdownNow()
+        workers = null
     }
 
     private fun stopVpn() {
@@ -208,7 +209,7 @@ class AquaVpnService : VpnService() {
         try {
             val input = FileInputStream(pfd.fileDescriptor)
             val output = FileOutputStream(pfd.fileDescriptor)
-            val buffer = ByteArray(65535)
+            val buffer = ByteArray(4204)
             while (!stopping) {
                 val n = try {
                     input.read(buffer)
@@ -262,8 +263,9 @@ class AquaVpnService : VpnService() {
         val clientIp = packet.copyOfRange(12, 16)
         val clientPort = srcPort
 
+        val pool = workers ?: return
         try {
-            workers.execute {
+            pool.execute {
                 try {
                     val response = resolve(query) ?: return@execute
                     val out = buildResponse(clientIp, clientPort, dstDnsBytes, response)
@@ -405,7 +407,7 @@ class AquaVpnService : VpnService() {
         }
         return builder
             .setSmallIcon(R.drawable.ic_stat_dns)
-            .setContentTitle("AB: $name")
+            .setContentTitle("AquaBypass: $name")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)

@@ -149,7 +149,7 @@ class MainActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         titles.addView(TextView(this).apply {
-            text = "AB • переключатель DNS в один клик"
+            text = "Переключатель DNS в один клик"
             setTextColor(MUTED)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(0, dp(2), 0, 0)
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         // Footer
         root.addView(TextView(this).apply {
             text = "При включении Android попросит разрешить VPN-подключение. " +
-                "AB использует локальный VPN только для перехвата DNS-запросов " +
+                "AquaBypass использует локальный VPN только для перехвата DNS-запросов " +
                 "(10.111.222.2 и 10.111.222.3) — остальной трафик идёт напрямую, " +
                 "как обычно. Root не требуется."
             setTextColor(MUTED)
