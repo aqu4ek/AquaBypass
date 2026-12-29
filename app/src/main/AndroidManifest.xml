@@ -24,6 +24,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PopularFolderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AB" />
+
         <service
             android:name=".AquaVpnService"
             android:exported="false"
