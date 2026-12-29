@@ -85,6 +85,11 @@ public class PopularFolderActivity extends Activity {
         }
         receiverRegistered = true;
         renderTabs();
+        Catalog.autoRefreshIfNeeded(this, () -> {
+            allTabs.clear();
+            allTabs.addAll(Catalog.tabsFor(PopularFolderActivity.this, folderId));
+            renderTabs();
+        });
     }
 
     @Override
@@ -230,8 +235,10 @@ public class PopularFolderActivity extends Activity {
     private void refreshFooter() {
         boolean cached = Catalog.hasCache(this);
         footerText.setText(cached
-            ? "Проверенные  ·  обновлено " + Catalog.formatTime(Catalog.cachedTime(this))
-            : "Надо загрузить.  ·  Проверенные");
+            ? "Проверенные  ·  обновлено " + Catalog.formatTime(Catalog.cachedTime(this)) +
+                "\n" + Catalog.UPDATE_NOTE
+            : "Надо загрузить.  ·  Проверенные\n" + Catalog.UPDATE_NOTE);
+        footerText.setLineSpacing(dp(2), 1f);
         loadButton.setVisibility(cached ? View.GONE : View.VISIBLE);
         searchInput.setVisibility(cached ? View.VISIBLE : View.GONE);
     }

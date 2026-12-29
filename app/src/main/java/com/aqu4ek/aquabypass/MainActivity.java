@@ -112,6 +112,7 @@ public class MainActivity extends Activity {
         }
         receiverRegistered = true;
         refresh();
+        Catalog.autoRefreshIfNeeded(this, this::refresh);
     }
 
     @Override
@@ -597,9 +598,9 @@ public class MainActivity extends Activity {
         content.addView(intro);
 
         boolean cached = Catalog.hasCache(this);
-        String footerText = cached
+        String footerText = (cached
             ? Catalog.formatTime(Catalog.cachedTime(this)) + "  |  Проверенные"
-            : "Надо загрузить.  |  Проверенные";
+            : "Надо загрузить.  |  Проверенные") + "\n" + Catalog.UPDATE_NOTE;
 
         for (final CatalogFolderInfo info : Catalog.FOLDERS) {
             LinearLayout card = new LinearLayout(this);

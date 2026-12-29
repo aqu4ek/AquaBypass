@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class CatalogFolderInfo {
     final String id;
@@ -51,6 +52,11 @@ final class CatalogTab {
 
 final class Catalog {
     static final String URL = "https://raw.githubusercontent.com/aqu4ek/AquaBypass/main/catalog.json";
+    static final String UPDATE_NOTE = "Обновляются каждый день в 4:00 МСК";
+
+    private static final long MSK_OFFSET_MS = 3L * 60 * 60 * 1000;
+    private static final long DAY_MS = 24L * 60 * 60 * 1000;
+    private static final AtomicBoolean autoRunning = new AtomicBoolean(false);
 
     private static final String PREFS = "aqua_catalog";
     private static final String KEY_RAW = "catalog_raw";
@@ -59,12 +65,12 @@ final class Catalog {
     static final CatalogFolderInfo[] FOLDERS = new CatalogFolderInfo[]{
         new CatalogFolderInfo("games", "Игровые", "DNS для онлайн-игр: быстрый поиск матчей и стабильное соединение"),
         new CatalogFolderInfo("browsers", "Браузерные", "DNS для браузеров: быстрая загрузка сайтов"),
+        new CatalogFolderInfo("ai", "Нейросети", "DNS для нейросетей и AI-сервисов: ChatGPT, Gemini, Claude, Copilot, Grok и других"),
         new CatalogFolderInfo("ads", "Без рекламы", "DNS с блокировкой рекламы и трекеров"),
         new CatalogFolderInfo("privacy", "Приватность", "Приватные резолверы без лишних логов"),
-        new CatalogFolderInfo("family", "Семейные", "Безопасный интернет для детей и родительский контроль"),
         new CatalogFolderInfo("bypass", "Обход блокировок", "DNS для доступа к сайтам при блокировках провайдера"),
         new CatalogFolderInfo("messengers", "Мессенджеры", "DNS для стабильной работы мессенджеров и соцсетей"),
-        new CatalogFolderInfo("streaming", "Стриминг", "DNS для видео, музыки и стриминговых сервисов"),
+        new CatalogFolderInfo("streaming", "Стриминг", "Стриминг — это онлайн-видео, музыка и трансляции: DNS для YouTube, Twitch, Netflix, Spotify и Кинопоиска"),
         new CatalogFolderInfo("downloads", "Торренты и загрузки", "DNS для торрентов, облака и больших загрузок"),
         new CatalogFolderInfo("other", "Разные", "Универсальные, быстрые и резервные DNS-серверы")
     };
@@ -90,6 +96,42 @@ final class Catalog {
     static boolean hasCache(Context context) {
         String raw = cachedRaw(context);
         return raw != null && !raw.isEmpty();
+    }
+
+    /**
+     * True when the cached catalog was downloaded before the most recent 4:00 MSK,
+     * so it should be refreshed in the background.
+     */
+    static boolean isStale(Context context) {
+        if (!hasCache(context)) return false;
+        long mskNow = System.currentTimeMillis() + MSK_OFFSET_MS;
+        long dayStart = (mskNow / DAY_MS) * DAY_MS;
+        long last4amMsk = dayStart + 4 * 60 * 60 * 1000L;
+        long threshold = last4amMsk - MSK_OFFSET_MS;
+        return cachedTime(context) < threshold;
+    }
+
+    /**
+     * Starts a silent background refresh if the cache is stale. onDone runs on the
+     * calling thread's looper (call from UI thread) when the refresh finishes.
+     */
+    static void autoRefreshIfNeeded(final Context context, final Runnable onDone) {
+        if (!isStale(context)) return;
+        if (!autoRunning.compareAndSet(false, true)) return;
+        final Context app = context.getApplicationContext();
+        new Thread(() -> {
+            boolean changed = false;
+            try {
+                download(app);
+                changed = true;
+            } catch (Exception ignored) {
+            } finally {
+                autoRunning.set(false);
+            }
+            if (changed && onDone != null) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(onDone);
+            }
+        }, "aquabypass-catalog-auto").start();
     }
 
     static String formatTime(long millis) {

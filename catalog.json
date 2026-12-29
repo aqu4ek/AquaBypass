@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "updated": "2026-12-30",
  "folders": [
   {
@@ -553,6 +553,341 @@
    ]
   },
   {
+   "id": "ai",
+   "name": "Нейросети",
+   "description": "DNS для нейросетей и AI-сервисов: ChatGPT, Gemini, Claude, Copilot, Grok и других",
+   "tabs": [
+    {
+     "id": "chatgpt",
+     "name": "ChatGPT",
+     "description": "DNS для chatgpt.com и openai.com, если провайдер блокирует их по DNS",
+     "popularity": 100,
+     "servers": [
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 100,
+       "info": "Помогает обходить DNS-блокировки доменов OpenAI у провайдера. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 96,
+       "info": "Быстрый резолв доменов chatgpt.com и openai.com. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 93,
+       "info": "Стабильный резолв серверов OpenAI. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "control_d",
+       "name": "Control D",
+       "primary": "76.76.2.0",
+       "secondary": "76.76.10.0",
+       "popularity": 90,
+       "info": "Быстрый резолвер с фильтрацией трекеров. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "dnssb",
+       "name": "DNS.SB",
+       "primary": "185.222.222.222",
+       "secondary": "45.11.45.11",
+       "popularity": 86,
+       "info": "Европейский резолвер без DNS-блокировок. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini",
+     "description": "DNS для gemini.google.com и сервисов Google AI",
+     "popularity": 96,
+     "servers": [
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 100,
+       "info": "Быстрый резолв доменов Gemini и Google AI. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 97,
+       "info": "Нативная инфраструктура Google — стабильный резолв gemini.google.com. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 93,
+       "info": "Помогает при DNS-блокировках доменов Google. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "quad9",
+       "name": "Quad9",
+       "primary": "9.9.9.9",
+       "secondary": "149.112.112.112",
+       "popularity": 88,
+       "info": "Резолвер с защитой от подмены доменов. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "ai_all",
+     "name": "Все нейросети",
+     "description": "Универсальный DNS для любых AI-сервисов",
+     "popularity": 92,
+     "servers": [
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 100,
+       "info": "Универсальный обход DNS-блокировок AI-сервисов. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 96,
+       "info": "Быстрый универсальный резолвер для любых ИИ-сайтов. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "dns0",
+       "name": "dns0.eu",
+       "primary": "193.110.81.0",
+       "secondary": "185.253.5.0",
+       "popularity": 92,
+       "info": "Европейский некоммерческий DNS без блокировок. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "control_d",
+       "name": "Control D",
+       "primary": "76.76.2.0",
+       "secondary": "76.76.10.0",
+       "popularity": 88,
+       "info": "Быстрый резолвер с фильтрацией трекеров. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "claude",
+     "name": "Claude",
+     "description": "DNS для claude.ai и Anthropic",
+     "popularity": 90,
+     "servers": [
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 100,
+       "info": "Помогает обходить DNS-блокировки доменов Anthropic. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 96,
+       "info": "Быстрый резолв claude.ai. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 92,
+       "info": "Стабильный резолв доменов сервиса. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "dnssb",
+       "name": "DNS.SB",
+       "primary": "185.222.222.222",
+       "secondary": "45.11.45.11",
+       "popularity": 87,
+       "info": "Европейский резолвер без блокировок. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "copilot",
+     "name": "Microsoft Copilot",
+     "description": "DNS для copilot.microsoft.com и Bing AI",
+     "popularity": 86,
+     "servers": [
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 100,
+       "info": "Быстрый резолв доменов Microsoft Copilot. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 95,
+       "info": "Стабильный резолв сервисов Microsoft. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 90,
+       "info": "Помогает при DNS-блокировках доменов Microsoft. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "grok",
+     "name": "Grok",
+     "description": "DNS для grok.com и x.ai",
+     "popularity": 84,
+     "servers": [
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 100,
+       "info": "Помогает обходить DNS-блокировки доменов xAI. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 95,
+       "info": "Быстрый резолв grok.com. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 90,
+       "info": "Стабильный резолв серверов. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "description": "DNS для perplexity.ai",
+     "popularity": 80,
+     "servers": [
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 100,
+       "info": "Быстрый резолв perplexity.ai. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 94,
+       "info": "Стабильный резолв доменов сервиса. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 90,
+       "info": "Помогает при DNS-блокировках. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "deepseek",
+     "name": "DeepSeek",
+     "description": "DNS для chat.deepseek.com",
+     "popularity": 78,
+     "servers": [
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 100,
+       "info": "Быстрый резолв chat.deepseek.com. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 94,
+       "info": "Стабильный резолв доменов. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "dnssb",
+       "name": "DNS.SB",
+       "primary": "185.222.222.222",
+       "secondary": "45.11.45.11",
+       "popularity": 88,
+       "info": "Европейский резолвер без блокировок. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    },
+    {
+     "id": "midjourney",
+     "name": "Midjourney",
+     "description": "DNS для midjourney.com и Discord-ботов",
+     "popularity": 74,
+     "servers": [
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 100,
+       "info": "Помогает при DNS-блокировках доменов Midjourney. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 95,
+       "info": "Быстрый резолв CDN изображений. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 90,
+       "info": "Стабильный резолв. Для доступа к сервисам ИИ из РФ может также понадобиться VPN: DNS не меняет регион."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "ads",
    "name": "Без рекламы",
    "description": "DNS с блокировкой рекламы и трекеров",
@@ -969,189 +1304,6 @@
        "secondary": "185.253.5.0",
        "popularity": 87,
        "info": "Европейский некоммерческий DNS: приватность, блокировка вредоносных доменов, высокая скорость. Для соцсетей: приватность и фильтр вредоносных доменов."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "family",
-   "name": "Семейные",
-   "description": "Безопасный интернет для детей и родительский контроль",
-   "tabs": [
-    {
-     "id": "parental",
-     "name": "Родительский контроль",
-     "description": "Блокировка взрослого контента и опасных сайтов",
-     "popularity": 100,
-     "servers": [
-      {
-       "id": "adguard_family",
-       "name": "AdGuard Family",
-       "primary": "94.140.14.15",
-       "secondary": "94.140.15.16",
-       "popularity": 87,
-       "info": "Блокирует рекламу, трекеры и взрослый контент — хороший выбор для семейного интернета. Для родительского контроля: блокирует рекламу, трекеры и взрослый контент."
-      },
-      {
-       "id": "cloudflare_family",
-       "name": "Cloudflare Family",
-       "primary": "1.1.1.3",
-       "secondary": "1.0.0.3",
-       "popularity": 85,
-       "info": "Семейный вариант Cloudflare: блокирует взрослый контент и вредоносные сайты, сохраняя высокую скорость. Для родительского контроля: семейный фильтр Cloudflare."
-      },
-      {
-       "id": "opendns_family",
-       "name": "OpenDNS FamilyShield",
-       "primary": "208.67.222.123",
-       "secondary": "208.67.220.123",
-       "popularity": 78,
-       "info": "Семейный фильтр OpenDNS: блокирует взрослый контент и опасные сайты. Для родительского контроля: блокирует взрослые сайты."
-      },
-      {
-       "id": "cleanbrowsing_family",
-       "name": "CleanBrowsing Family",
-       "primary": "185.228.168.168",
-       "secondary": "185.228.169.168",
-       "popularity": 74,
-       "info": "Семейный фильтр: блокирует взрослый контент, азартные игры и опасные сайты. Для родительского контроля: фильтр взрослого контента и азартных игр."
-      }
-     ]
-    },
-    {
-     "id": "youtubekids",
-     "name": "YouTube Kids",
-     "description": "Безопасное видео для детей",
-     "popularity": 94,
-     "servers": [
-      {
-       "id": "adguard_family",
-       "name": "AdGuard Family",
-       "primary": "94.140.14.15",
-       "secondary": "94.140.15.16",
-       "popularity": 87,
-       "info": "Блокирует рекламу, трекеры и взрослый контент — хороший выбор для семейного интернета. Для YouTube Kids: меньше рекламы и взрослого контента."
-      },
-      {
-       "id": "cloudflare_family",
-       "name": "Cloudflare Family",
-       "primary": "1.1.1.3",
-       "secondary": "1.0.0.3",
-       "popularity": 85,
-       "info": "Семейный вариант Cloudflare: блокирует взрослый контент и вредоносные сайты, сохраняя высокую скорость. Для YouTube Kids: семейный фильтр и быстрая загрузка видео."
-      },
-      {
-       "id": "cleanbrowsing_family",
-       "name": "CleanBrowsing Family",
-       "primary": "185.228.168.168",
-       "secondary": "185.228.169.168",
-       "popularity": 74,
-       "info": "Семейный фильтр: блокирует взрослый контент, азартные игры и опасные сайты. Для YouTube Kids: безопасный семейный фильтр."
-      }
-     ]
-    },
-    {
-     "id": "antiphish",
-     "name": "Защита от фишинга",
-     "description": "Блокировка мошеннических и вредоносных сайтов",
-     "popularity": 90,
-     "servers": [
-      {
-       "id": "quad9",
-       "name": "Quad9",
-       "primary": "9.9.9.9",
-       "secondary": "149.112.112.112",
-       "popularity": 93,
-       "info": "Блокирует вредоносные и фишинговые домены по чёрным спискам, при этом не следит за пользователями. Защита от фишинга: блокирует известные вредоносные домены."
-      },
-      {
-       "id": "dns0",
-       "name": "dns0.eu",
-       "primary": "193.110.81.0",
-       "secondary": "185.253.5.0",
-       "popularity": 87,
-       "info": "Европейский некоммерческий DNS: приватность, блокировка вредоносных доменов, высокая скорость. Защита от фишинга: европейский фильтр вредоносных доменов."
-      },
-      {
-       "id": "opendns",
-       "name": "OpenDNS",
-       "primary": "208.67.222.222",
-       "secondary": "208.67.220.220",
-       "popularity": 86,
-       "info": "Проверенный временем DNS с защитой от фишинга и вредоносных сайтов. Защита от фишинга: проверенная блокировка опасных сайтов."
-      },
-      {
-       "id": "cleanbrowsing_sec",
-       "name": "CleanBrowsing Security",
-       "primary": "185.228.168.9",
-       "secondary": "185.228.169.9",
-       "popularity": 72,
-       "info": "Фильтрует фишинг, вредоносные и мошеннические сайты. Защита от фишинга: фильтр мошеннических сайтов."
-      }
-     ]
-    },
-    {
-     "id": "school",
-     "name": "Школа и учёба",
-     "description": "Чистый интернет для учёбы",
-     "popularity": 88,
-     "servers": [
-      {
-       "id": "quad9",
-       "name": "Quad9",
-       "primary": "9.9.9.9",
-       "secondary": "149.112.112.112",
-       "popularity": 93,
-       "info": "Блокирует вредоносные и фишинговые домены по чёрным спискам, при этом не следит за пользователями. Для учёбы: защита от вредоносных сайтов."
-      },
-      {
-       "id": "adguard_family",
-       "name": "AdGuard Family",
-       "primary": "94.140.14.15",
-       "secondary": "94.140.15.16",
-       "popularity": 87,
-       "info": "Блокирует рекламу, трекеры и взрослый контент — хороший выбор для семейного интернета. Для учёбы: меньше рекламы на образовательных сайтах."
-      },
-      {
-       "id": "cloudflare_family",
-       "name": "Cloudflare Family",
-       "primary": "1.1.1.3",
-       "secondary": "1.0.0.3",
-       "popularity": 85,
-       "info": "Семейный вариант Cloudflare: блокирует взрослый контент и вредоносные сайты, сохраняя высокую скорость. Для учёбы: блокирует взрослый и вредоносный контент."
-      }
-     ]
-    },
-    {
-     "id": "kidsapps",
-     "name": "Детские приложения",
-     "description": "Защита ребёнка в играх и приложениях",
-     "popularity": 84,
-     "servers": [
-      {
-       "id": "adguard_family",
-       "name": "AdGuard Family",
-       "primary": "94.140.14.15",
-       "secondary": "94.140.15.16",
-       "popularity": 87,
-       "info": "Блокирует рекламу, трекеры и взрослый контент — хороший выбор для семейного интернета. Для детских приложений: меньше рекламы и трекеров."
-      },
-      {
-       "id": "cloudflare_family",
-       "name": "Cloudflare Family",
-       "primary": "1.1.1.3",
-       "secondary": "1.0.0.3",
-       "popularity": 85,
-       "info": "Семейный вариант Cloudflare: блокирует взрослый контент и вредоносные сайты, сохраняя высокую скорость. Для детских приложений: безопасный семейный DNS."
-      },
-      {
-       "id": "cleanbrowsing_family",
-       "name": "CleanBrowsing Family",
-       "primary": "185.228.168.168",
-       "secondary": "185.228.169.168",
-       "popularity": 74,
-       "info": "Семейный фильтр: блокирует взрослый контент, азартные игры и опасные сайты. Для детских приложений: блокирует взрослый контент и азартные игры."
       }
      ]
     }
@@ -1598,7 +1750,7 @@
   {
    "id": "streaming",
    "name": "Стриминг",
-   "description": "DNS для видео, музыки и стриминговых сервисов",
+   "description": "Стриминг — это онлайн-видео, музыка и трансляции: DNS для YouTube, Twitch, Netflix, Spotify и Кинопоиска",
    "tabs": [
     {
      "id": "youtube_s",
