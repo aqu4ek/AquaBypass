@@ -39,21 +39,23 @@ public class MainActivity extends Activity {
     private static final int TAB_PERSONAL = 0;
     private static final int TAB_POPULAR = 1;
 
-    // Dark purple palette
-    static final int BG = 0xFF0B0812;
-    static final int CARD = 0xFF191224;
-    static final int CARD2 = 0xFF120D1C;
-    static final int SERVER_BG = 0xFF1E1530;
-    static final int CARD_ACTIVE = 0xFF2A1B45;
-    static final int BORDER = 0xFF35254F;
-    static final int ACCENT = 0xFFB266FF;
-    static final int ACCENT_DARK = 0xFF6D28D9;
-    static final int TEXT = 0xFFF4EEFF;
-    static final int MUTED = 0xFF9C8FB5;
-    static final int FOOTER_TEXT = 0xFF7E7396;
-    static final int DANGER = 0xFFFF6B8A;
-    static final int INPUT_BG = 0xFF120D1C;
-    static final int INPUT_BORDER = 0xFF3B2A5A;
+    // Dynamic palette (set by Theme.apply)
+    static int BG;
+    static int CARD;
+    static int CARD2;
+    static int SERVER_BG;
+    static int CARD_ACTIVE;
+    static int BORDER;
+    static int ACCENT;
+    static int ACCENT_DARK;
+    static int TEXT;
+    static int MUTED;
+    static int FOOTER_TEXT;
+    static int DANGER;
+    static int INPUT_BG;
+    static int INPUT_BORDER;
+
+    private String themeSignature;
 
     static class PendingActivation {
         final String id;
@@ -96,6 +98,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Theme.apply(this);
+        themeSignature = Theme.signature();
         setContentView(buildRoot());
         maybeRequestNotificationPermission();
         CatalogScheduler.schedule(this);
@@ -119,6 +123,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!Theme.signature().equals(themeSignature)) {
+            themeSignature = Theme.signature();
+            Theme.apply(this);
+            recreate();
+            return;
+        }
         refresh();
     }
 
@@ -189,6 +199,7 @@ public class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_logo);
+        logo.setColorFilter(ACCENT);
         header.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
@@ -199,6 +210,14 @@ public class MainActivity extends Activity {
         titles.addView(tv("AquaBypass", 23f, TEXT, true));
         titles.addView(tv("Переключатель DNS в один клик", 12f, MUTED, false));
         header.addView(titles);
+
+        TextView gear = tv("⚙", 22f, ACCENT, true);
+        gear.setGravity(Gravity.CENTER);
+        gear.setPadding(dp(10), dp(4), dp(2), dp(4));
+        gear.setClickable(true);
+        gear.setFocusable(true);
+        gear.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        header.addView(gear);
         root.addView(header);
 
         // Status card

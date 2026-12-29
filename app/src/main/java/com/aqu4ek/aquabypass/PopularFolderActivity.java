@@ -53,6 +53,7 @@ public class PopularFolderActivity extends Activity {
     private final Set<String> expandedTabs = new HashSet<>();
     private boolean loading = false;
     private boolean receiverRegistered = false;
+    private String themeSignature;
 
     private MainActivity.PendingActivation pending;
 
@@ -70,6 +71,8 @@ public class PopularFolderActivity extends Activity {
         folderName = getIntent().getStringExtra(EXTRA_FOLDER_NAME);
         if (folderId == null) folderId = "games";
         if (folderName == null) folderName = "Популярные DNS";
+        Theme.apply(this);
+        themeSignature = Theme.signature();
         setContentView(buildRoot());
         showCached();
     }
@@ -90,6 +93,16 @@ public class PopularFolderActivity extends Activity {
             allTabs.addAll(Catalog.tabsFor(PopularFolderActivity.this, folderId));
             renderTabs();
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!Theme.signature().equals(themeSignature)) {
+            themeSignature = Theme.signature();
+            Theme.apply(this);
+            recreate();
+        }
     }
 
     @Override
