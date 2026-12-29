@@ -88,7 +88,7 @@ public class AquaVpnService extends VpnService {
             String primary = safeExtra(intent, EXTRA_PRIMARY).trim();
             String secondary = safeExtra(intent, EXTRA_SECONDARY).trim();
             if (secondary.isEmpty()) secondary = null;
-            if (!DnsStore.isValidIp(primary)) {
+            if (!DnsStore.isValidHost(primary)) {
                 stopVpn();
                 return START_NOT_STICKY;
             }
@@ -107,15 +107,10 @@ public class AquaVpnService extends VpnService {
     private synchronized void startVpn(String id, String name, String primary, String secondary) {
         teardown();
 
-        List<InetAddress> resolved = new ArrayList<>(2);
-        try {
-            InetAddress first = InetAddress.getByName(primary);
-            resolved.add(first);
-            if (secondary != null && !secondary.equals(primary)) {
-                InetAddress second = InetAddress.getByName(secondary);
-                if (!second.equals(first)) resolved.add(second);
-            }
-        } catch (Exception ignored) {
+        List<InetAddress> resolved = new ArrayList<>(4);
+        addUpstreams(resolved, primary);
+        if (secondary != null && !secondary.equals(primary)) {
+            addUpstreams(resolved, secondary);
         }
 
         if (resolved.isEmpty()) {
@@ -164,6 +159,17 @@ public class AquaVpnService extends VpnService {
         readThread = new Thread(() -> readLoop(fd), "aquabypass-tun");
         readThread.start();
         broadcastState();
+    }
+
+    private static void addUpstreams(List<InetAddress> target, String host) {
+        try {
+            InetAddress[] all = InetAddress.getAllByName(host);
+            for (InetAddress addr : all) {
+                if (target.size() >= 4) break;
+                if (!target.contains(addr)) target.add(addr);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private synchronized void teardown() {

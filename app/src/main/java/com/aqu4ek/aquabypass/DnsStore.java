@@ -127,6 +127,36 @@ final class DnsStore {
         ed.apply();
     }
 
+    /** Accepts IPv4, IPv6 or a DNS hostname such as dns.nullsproxy.com. */
+    static boolean isValidHost(String input) {
+        if (input == null) return false;
+        String s = input.trim();
+        if (s.isEmpty() || s.length() > 253) return false;
+        int dots = 0;
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '.') dots++;
+        if (s.indexOf(':') >= 0 || dots == 3) {
+            return isValidIp(s);
+        }
+        String[] labels = s.split("\\.");
+        if (labels.length < 2) return false;
+        for (String label : labels) {
+            if (label.isEmpty() || label.length() > 63) return false;
+            if (label.startsWith("-") || label.endsWith("-")) return false;
+            for (int i = 0; i < label.length(); i++) {
+                char c = label.charAt(i);
+                if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')) {
+                    return false;
+                }
+            }
+        }
+        String tld = labels[labels.length - 1];
+        for (int i = 0; i < tld.length(); i++) {
+            char c = tld.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return false;
+        }
+        return true;
+    }
+
     static boolean isValidIp(String input) {
         String s = input.trim();
         if (s.isEmpty() || s.length() > 45) return false;

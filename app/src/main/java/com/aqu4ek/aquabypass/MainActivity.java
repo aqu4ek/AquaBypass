@@ -906,7 +906,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(22), dp(8), dp(22), dp(4));
         final EditText nameInput = makeInput("Название (например, Мой DNS)");
-        final EditText primaryInput = makeInput("Основной DNS (например, 1.1.1.1)");
+        final EditText primaryInput = makeInput("Основной DNS (1.1.1.1 или dns.example.com)");
         final EditText secondaryInput = makeInput("Дополнительный DNS (необязательно)");
         final EditText infoInput = makeInput("Что делает сервер (необязательно)");
         box.addView(nameInput);
@@ -931,12 +931,12 @@ public class MainActivity extends Activity {
                 nameInput.setError("Введите название");
                 return;
             }
-            if (!DnsStore.isValidIp(primary)) {
-                primaryInput.setError("Некорректный IP-адрес");
+            if (!DnsStore.isValidHost(primary)) {
+                primaryInput.setError("Некорректный IP или домен");
                 return;
             }
-            if (!secondary.isEmpty() && !DnsStore.isValidIp(secondary)) {
-                secondaryInput.setError("Некорректный IP-адрес");
+            if (!secondary.isEmpty() && !DnsStore.isValidHost(secondary)) {
+                secondaryInput.setError("Некорректный IP или домен");
                 return;
             }
             if (secondary.equals(primary)) secondary = "";

@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "updated": "2026-12-30",
  "folders": [
   {
@@ -10,7 +10,7 @@
     {
      "id": "brawl",
      "name": "Brawl Stars",
-     "description": "Стабильный вход в игру и быстрый поиск матчей",
+     "description": "Вход в игру через Null's Proxy DNS — обход региональных ограничений",
      "popularity": 100,
      "servers": [
       {
@@ -18,8 +18,16 @@
        "name": "Cloudflare",
        "primary": "1.1.1.1",
        "secondary": "1.0.0.1",
-       "popularity": 100,
+       "popularity": 96,
        "info": "Один из самых быстрых публичных DNS: низкая задержка, поддержка DNSSEC, не продаёт данные рекламным сетям. Подходит для Brawl Stars: ускоряет поиск игровых серверов и снижает задержку."
+      },
+      {
+       "id": "nullsproxy",
+       "name": "Null's Proxy DNS",
+       "primary": "dns.nullsproxy.com",
+       "secondary": "",
+       "popularity": 100,
+       "info": "Специальный DNS Null's Proxy для обхода региональных ограничений Supercell (Brawl Stars, Clash Royale, Clash of Clans) для игроков из России и Беларуси. Рекомендуется для Brawl Stars в РФ/Беларуси."
       },
       {
        "id": "google",
@@ -50,7 +58,7 @@
     {
      "id": "standoff2",
      "name": "Standoff 2",
-     "description": "Быстрое подключение к серверам и стабильный пинг",
+     "description": "Быстрое подключение к серверам и стабильный пинг; обходной DNS Comss.one",
      "popularity": 98,
      "servers": [
       {
@@ -116,6 +124,54 @@
        "secondary": "149.112.112.112",
        "popularity": 93,
        "info": "Блокирует вредоносные и фишинговые домены по чёрным спискам, при этом не следит за пользователями. Для PUBG Mobile: блокирует фишинговые сайты и поддельные ссылки."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 88,
+       "info": "Помогает, если провайдер блокирует или замедляет домены игры по DNS."
+      }
+     ]
+    },
+    {
+     "id": "clashroyale",
+     "name": "Clash Royale",
+     "description": "Вход в игру через Null's Proxy DNS — обход региональных ограничений",
+     "popularity": 94,
+     "servers": [
+      {
+       "id": "nullsproxy",
+       "name": "Null's Proxy DNS",
+       "primary": "dns.nullsproxy.com",
+       "secondary": "",
+       "popularity": 100,
+       "info": "Специальный DNS Null's Proxy для обхода региональных ограничений Supercell (Brawl Stars, Clash Royale, Clash of Clans) для игроков из России и Беларуси. Рекомендуется для Clash Royale в РФ/Беларуси."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 90,
+       "info": "Помогает при DNS-блокировках доменов Supercell у провайдера."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 85,
+       "info": "Быстрый резолв игровых доменов Clash Royale."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 80,
+       "info": "Стабильный резолв серверов Clash Royale."
       }
      ]
     },
@@ -140,6 +196,14 @@
        "secondary": "8.8.4.4",
        "popularity": 98,
        "info": "Стабильный и быстрый публичный резолвер с глобальной сетью серверов, редко блокирует домены. Для Genshin Impact: стабильное соединение с серверами."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 88,
+       "info": "Помогает, если провайдер блокирует или замедляет домены игры по DNS."
       },
       {
        "id": "dnssb",
@@ -180,6 +244,54 @@
        "secondary": "149.112.112.112",
        "popularity": 93,
        "info": "Блокирует вредоносные и фишинговые домены по чёрным спискам, при этом не следит за пользователями. Для Roblox: защита от поддельных страниц и редиректов."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 88,
+       "info": "Помогает, если провайдер блокирует или замедляет домены игры по DNS."
+      }
+     ]
+    },
+    {
+     "id": "clashofclans",
+     "name": "Clash of Clans",
+     "description": "Вход в игру через Null's Proxy DNS — обход региональных ограничений",
+     "popularity": 89,
+     "servers": [
+      {
+       "id": "nullsproxy",
+       "name": "Null's Proxy DNS",
+       "primary": "dns.nullsproxy.com",
+       "secondary": "",
+       "popularity": 100,
+       "info": "Специальный DNS Null's Proxy для обхода региональных ограничений Supercell (Brawl Stars, Clash Royale, Clash of Clans) для игроков из России и Беларуси. Рекомендуется для Clash of Clans в РФ/Беларуси."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 90,
+       "info": "Помогает при DNS-блокировках доменов Supercell у провайдера."
+      },
+      {
+       "id": "cloudflare",
+       "name": "Cloudflare",
+       "primary": "1.1.1.1",
+       "secondary": "1.0.0.1",
+       "popularity": 85,
+       "info": "Быстрый резолв игровых доменов Clash of Clans."
+      },
+      {
+       "id": "google",
+       "name": "Google DNS",
+       "primary": "8.8.8.8",
+       "secondary": "8.8.4.4",
+       "popularity": 80,
+       "info": "Стабильный резолв серверов Clash of Clans."
       }
      ]
     },
@@ -244,6 +356,14 @@
        "secondary": "149.112.112.112",
        "popularity": 93,
        "info": "Блокирует вредоносные и фишинговые домены по чёрным спискам, при этом не следит за пользователями. Для Mobile Legends: защита от вредоносных ссылок."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 88,
+       "info": "Помогает, если провайдер блокирует или замедляет домены игры по DNS."
       }
      ]
     },
@@ -276,6 +396,14 @@
        "secondary": "76.76.10.0",
        "popularity": 88,
        "info": "Современный публичный резолвер с гибкими фильтрами рекламы, трекеров и вредоносных сайтов. Для Call of Duty Mobile: быстрый резолвер с фильтром трекеров."
+      },
+      {
+       "id": "comss",
+       "name": "Comss.one DNS",
+       "primary": "83.220.169.155",
+       "secondary": "92.38.152.163",
+       "popularity": 88,
+       "info": "Помогает, если провайдер блокирует или замедляет домены игры по DNS."
       }
      ]
     }

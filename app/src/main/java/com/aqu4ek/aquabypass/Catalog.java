@@ -247,7 +247,7 @@ final class Catalog {
                             String sid = so.optString("id");
                             String sname = so.optString("name");
                             String primary = so.optString("primary");
-                            if (sid.isEmpty() || sname.isEmpty() || !DnsStore.isValidIp(primary)) continue;
+                            if (sid.isEmpty() || sname.isEmpty() || !DnsStore.isValidHost(primary)) continue;
                             CatalogServer server = new CatalogServer();
                             server.id = sid;
                             server.name = sname;
