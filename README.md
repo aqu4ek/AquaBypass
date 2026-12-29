@@ -36,7 +36,7 @@ Root-права не нужны. При первом включении Android 
 
 ## Оптимизация
 
-- Нет нативных библиотек и сторонних SDK — только Kotlin/Java и системные API.
+- Нет нативных библиотек и сторонних SDK — только Java и системные API Android (Kotlin runtime отсутствует).
 - R8 (minify + shrinkResources) включён в release-сборке.
 - VPN-сервис использует фиксированный пул из 4 потоков (создаются по мере запросов и завершаются при отключении), компактные буферы 4 КБ на пакет и не держит лишних соединений.
 - Раздельные APK по плотности экрана уменьшают размер устанавливаемых ресурсов.
@@ -62,9 +62,9 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 ## Структура проекта
 
-- `app/src/main/java/com/aqu4ek/aquabypass/MainActivity.kt` — интерфейс: список DNS, статус, добавление и удаление серверов.
-- `app/src/main/java/com/aqu4ek/aquabypass/AquaVpnService.kt` — VPN-сервис: перехват и пересылка DNS-запросов.
-- `app/src/main/java/com/aqu4ek/aquabypass/DnsStore.kt` — пресеты, пользовательские DNS и валидация IP.
+- `app/src/main/java/com/aqu4ek/aquabypass/MainActivity.java` — интерфейс: список DNS, статус, добавление и удаление серверов.
+- `app/src/main/java/com/aqu4ek/aquabypass/AquaVpnService.java` — VPN-сервис: перехват и пересылка DNS-запросов.
+- `app/src/main/java/com/aqu4ek/aquabypass/DnsStore.java` — пресеты, пользовательские DNS и валидация IP.
 
 ## Приватность
 

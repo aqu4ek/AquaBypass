@@ -1,0 +1,481 @@
+package com.aqu4ek.aquabypass;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.graphics.drawable.Icon;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.ParcelFileDescriptor;
+
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.SocketTimeoutException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Local VPN that only intercepts DNS traffic.
+ *
+ * The system is told that the VPN's DNS servers are 10.111.222.2 / 10.111.222.3
+ * and only these two addresses are routed into the TUN interface. Every UDP/53
+ * packet read from TUN is forwarded to the selected upstream DNS server over a
+ * protected socket, and the answer is written back into TUN. No other traffic
+ * goes through the VPN.
+ */
+public class AquaVpnService extends VpnService {
+
+    public static final String ACTION_START = "com.aqu4ek.aquabypass.action.START";
+    public static final String ACTION_STOP = "com.aqu4ek.aquabypass.action.STOP";
+    public static final String ACTION_STATE_CHANGED = "com.aqu4ek.aquabypass.action.STATE_CHANGED";
+
+    public static final String EXTRA_ID = "id";
+    public static final String EXTRA_NAME = "name";
+    public static final String EXTRA_PRIMARY = "primary";
+    public static final String EXTRA_SECONDARY = "secondary";
+
+    private static final String CHANNEL_ID = "aqua_dns_status";
+    private static final int NOTIF_ID = 1001;
+
+    private static final String TUN_ADDRESS = "10.111.222.1";
+    private static final String VIRTUAL_DNS1 = "10.111.222.2";
+    private static final String VIRTUAL_DNS2 = "10.111.222.3";
+
+    private static volatile boolean running = false;
+
+    public static boolean isRunning() {
+        return running;
+    }
+
+    private ParcelFileDescriptor tunPfd;
+    private Thread readThread;
+    private ExecutorService workers;
+    private volatile boolean stopping = true;
+    private volatile List<InetAddress> upstreams = Collections.emptyList();
+    private final AtomicInteger roundRobin = new AtomicInteger(0);
+    private final AtomicInteger ipId = new AtomicInteger(1);
+
+    private final byte[] virtualDns1Bytes = intToIpBytes(ipToInt(VIRTUAL_DNS1));
+    private final byte[] virtualDns2Bytes = intToIpBytes(ipToInt(VIRTUAL_DNS2));
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createNotificationChannel();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_STOP.equals(action)) {
+            stopVpn();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_START.equals(action)) {
+            String id = safeExtra(intent, EXTRA_ID);
+            String name = safeExtra(intent, EXTRA_NAME);
+            if (name.isEmpty()) name = "DNS";
+            String primary = safeExtra(intent, EXTRA_PRIMARY).trim();
+            String secondary = safeExtra(intent, EXTRA_SECONDARY).trim();
+            if (secondary.isEmpty()) secondary = null;
+            if (!DnsStore.isValidIp(primary)) {
+                stopVpn();
+                return START_NOT_STICKY;
+            }
+            startVpn(id, name, primary, secondary);
+            return START_NOT_STICKY;
+        }
+        if (!running) stopSelf();
+        return START_NOT_STICKY;
+    }
+
+    private static String safeExtra(Intent intent, String key) {
+        String v = intent.getStringExtra(key);
+        return v == null ? "" : v;
+    }
+
+    private synchronized void startVpn(String id, String name, String primary, String secondary) {
+        teardown();
+
+        List<InetAddress> resolved = new ArrayList<>(2);
+        try {
+            InetAddress first = InetAddress.getByName(primary);
+            resolved.add(first);
+            if (secondary != null && !secondary.equals(primary)) {
+                InetAddress second = InetAddress.getByName(secondary);
+                if (!second.equals(first)) resolved.add(second);
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (resolved.isEmpty()) {
+            stopVpn();
+            return;
+        }
+
+        Builder builder = new Builder()
+            .setSession("AquaBypass")
+            .addAddress(TUN_ADDRESS, 32)
+            .addDnsServer(VIRTUAL_DNS1)
+            .addRoute(VIRTUAL_DNS1, 32)
+            .setMtu(4200);
+
+        if (secondary != null) {
+            builder.addDnsServer(VIRTUAL_DNS2);
+            builder.addRoute(VIRTUAL_DNS2, 32);
+        }
+
+        ParcelFileDescriptor pfd;
+        try {
+            pfd = builder.establish();
+        } catch (Exception e) {
+            pfd = null;
+        }
+
+        if (pfd == null) {
+            DnsStore.setActiveId(this, null);
+            removeForeground();
+            running = false;
+            stopSelf();
+            broadcastState();
+            return;
+        }
+
+        tunPfd = pfd;
+        upstreams = resolved;
+        roundRobin.set(0);
+        stopping = false;
+        workers = Executors.newFixedThreadPool(4);
+        running = true;
+        DnsStore.setActiveId(this, id);
+        startForeground(NOTIF_ID, buildNotification(name, primary, secondary));
+
+        final ParcelFileDescriptor fd = pfd;
+        readThread = new Thread(() -> readLoop(fd), "aquabypass-tun");
+        readThread.start();
+        broadcastState();
+    }
+
+    private synchronized void teardown() {
+        stopping = true;
+        running = false;
+        ParcelFileDescriptor pfd = tunPfd;
+        tunPfd = null;
+        if (pfd != null) {
+            try {
+                pfd.close();
+            } catch (Exception ignored) {
+            }
+        }
+        if (readThread != null) {
+            readThread.interrupt();
+            readThread = null;
+        }
+        if (workers != null) {
+            workers.shutdownNow();
+            workers = null;
+        }
+    }
+
+    private void stopVpn() {
+        teardown();
+        DnsStore.setActiveId(this, null);
+        removeForeground();
+        stopSelf();
+        broadcastState();
+    }
+
+    private void removeForeground() {
+        if (Build.VERSION.SDK_INT >= 24) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+    }
+
+    @Override
+    public void onRevoke() {
+        stopVpn();
+        super.onRevoke();
+    }
+
+    @Override
+    public void onDestroy() {
+        teardown();
+        running = false;
+        super.onDestroy();
+    }
+
+    private void broadcastState() {
+        try {
+            sendBroadcast(new Intent(ACTION_STATE_CHANGED).setPackage(getPackageName()));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void readLoop(ParcelFileDescriptor pfd) {
+        try {
+            FileInputStream input = new FileInputStream(pfd.getFileDescriptor());
+            FileOutputStream output = new FileOutputStream(pfd.getFileDescriptor());
+            byte[] buffer = new byte[4204];
+            while (!stopping) {
+                int n;
+                try {
+                    n = input.read(buffer);
+                } catch (Exception e) {
+                    break;
+                }
+                if (n <= 0) continue;
+                try {
+                    handlePacket(buffer, n, output);
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void handlePacket(byte[] packet, int length, FileOutputStream output) {
+        if (length < 28) return;
+        if ((packet[0] & 0xF0) != 0x40) return;
+
+        int ihl = (packet[0] & 0x0F) * 4;
+        if (ihl < 20 || length < ihl + 8) return;
+
+        int totalLength = u16(packet, 2);
+        if (totalLength < ihl + 8) return;
+        int packetLength = Math.min(length, totalLength);
+
+        int fragField = u16(packet, 6);
+        if ((fragField & 0x1FFF) != 0 || (fragField & 0x2000) != 0) return;
+
+        int protocol = packet[9] & 0xFF;
+        if (protocol != 17) return;
+
+        if (!matchesIp(packet, 16, virtualDns1Bytes) && !matchesIp(packet, 16, virtualDns2Bytes)) return;
+        byte[] dstDnsBytes = new byte[4];
+        System.arraycopy(packet, 16, dstDnsBytes, 0, 4);
+
+        int udpOffset = ihl;
+        int srcPort = u16(packet, udpOffset);
+        int dstPort = u16(packet, udpOffset + 2);
+        if (dstPort != 53) return;
+
+        int udpLength = u16(packet, udpOffset + 4);
+        if (udpLength < 8) return;
+        int payloadOffset = udpOffset + 8;
+        int payloadLength = Math.min(udpLength - 8, packetLength - payloadOffset);
+        if (payloadLength < 12) return;
+
+        byte[] query = new byte[payloadLength];
+        System.arraycopy(packet, payloadOffset, query, 0, payloadLength);
+        byte[] clientIp = new byte[4];
+        System.arraycopy(packet, 12, clientIp, 0, 4);
+        int clientPort = srcPort;
+
+        ExecutorService pool = workers;
+        if (pool == null) return;
+        try {
+            pool.execute(() -> {
+                try {
+                    byte[] response = resolve(query);
+                    if (response == null) return;
+                    byte[] out = buildResponse(clientIp, clientPort, dstDnsBytes, response);
+                    synchronized (output) {
+                        if (!stopping) {
+                            try {
+                                output.write(out);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+        }
+    }
+
+    private byte[] resolve(byte[] query) {
+        List<InetAddress> ups = upstreams;
+        if (ups.isEmpty()) return null;
+        int start = roundRobin.getAndIncrement();
+        int timeout = ups.size() > 1 ? 3000 : 4500;
+        for (int attempt = 0; attempt < ups.size(); attempt++) {
+            int idx = ((start + attempt) % ups.size() + ups.size()) % ups.size();
+            InetAddress upstream = ups.get(idx);
+            byte[] answer = queryUpstream(upstream, query, timeout);
+            if (answer != null) return answer;
+        }
+        return null;
+    }
+
+    private byte[] queryUpstream(InetAddress upstream, byte[] query, int timeoutMs) {
+        DatagramSocket socket = null;
+        try {
+            socket = new DatagramSocket();
+            protect(socket);
+            socket.setSoTimeout(timeoutMs);
+            socket.send(new DatagramPacket(query, query.length, upstream, 53));
+            byte[] recvBuf = new byte[4096];
+            DatagramPacket reply = new DatagramPacket(recvBuf, recvBuf.length);
+            socket.receive(reply);
+            if (reply.getLength() < 12) return null;
+            if (recvBuf[0] != query[0] || recvBuf[1] != query[1]) return null;
+            if ((recvBuf[2] & 0x80) == 0) return null;
+            byte[] result = new byte[reply.getLength()];
+            System.arraycopy(recvBuf, 0, result, 0, reply.getLength());
+            return result;
+        } catch (SocketTimeoutException e) {
+            return null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private byte[] buildResponse(byte[] clientIp, int clientPort, byte[] dnsServerIp, byte[] dnsResponse) {
+        int udpLength = 8 + dnsResponse.length;
+        int totalLength = 20 + udpLength;
+        byte[] out = new byte[totalLength];
+
+        out[0] = 0x45;
+        out[1] = 0;
+        writeU16(out, 2, totalLength);
+        writeU16(out, 4, ipId.getAndIncrement() & 0xFFFF);
+        writeU16(out, 6, 0x4000);
+        out[8] = 64;
+        out[9] = 17;
+        writeU16(out, 10, 0);
+        System.arraycopy(dnsServerIp, 0, out, 12, 4);
+        System.arraycopy(clientIp, 0, out, 16, 4);
+        writeU16(out, 10, checksum(out, 0, 20));
+
+        writeU16(out, 20, 53);
+        writeU16(out, 22, clientPort);
+        writeU16(out, 24, udpLength);
+        writeU16(out, 26, 0);
+        System.arraycopy(dnsResponse, 0, out, 28, dnsResponse.length);
+        return out;
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        NotificationChannel channel = new NotificationChannel(
+            CHANNEL_ID,
+            "AquaBypass",
+            NotificationManager.IMPORTANCE_LOW
+        );
+        channel.setDescription("Статус активного DNS");
+        channel.setShowBadge(false);
+        nm.createNotificationChannel(channel);
+    }
+
+    private int immutableFlag() {
+        return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+    }
+
+    private Notification buildNotification(String name, String primary, String secondary) {
+        PendingIntent openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            new Intent(this, MainActivity.class),
+            PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag()
+        );
+        PendingIntent stopIntent = PendingIntent.getService(
+            this,
+            1,
+            new Intent(this, AquaVpnService.class).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag()
+        );
+        String text = secondary != null ? primary + " · " + secondary : primary;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
+        Notification.Action action;
+        if (Build.VERSION.SDK_INT >= 23) {
+            action = new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_stat_dns),
+                "Отключить",
+                stopIntent
+            ).build();
+        } else {
+            action = new Notification.Action.Builder(
+                R.drawable.ic_stat_dns,
+                "Отключить",
+                stopIntent
+            ).build();
+        }
+        return builder
+            .setSmallIcon(R.drawable.ic_stat_dns)
+            .setContentTitle("AquaBypass: " + name)
+            .setContentText(text)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(action)
+            .build();
+    }
+
+    private static int u16(byte[] buf, int off) {
+        return ((buf[off] & 0xFF) << 8) | (buf[off + 1] & 0xFF);
+    }
+
+    private static void writeU16(byte[] buf, int off, int value) {
+        buf[off] = (byte) ((value >> 8) & 0xFF);
+        buf[off + 1] = (byte) (value & 0xFF);
+    }
+
+    private static int checksum(byte[] buf, int offset, int len) {
+        int sum = 0;
+        int i = offset;
+        int end = offset + len;
+        while (i + 1 < end) {
+            sum += ((buf[i] & 0xFF) << 8) | (buf[i + 1] & 0xFF);
+            i += 2;
+        }
+        if (i < end) sum += (buf[i] & 0xFF) << 8;
+        while ((sum >> 16) != 0) sum = (sum & 0xFFFF) + (sum >> 16);
+        return ~sum & 0xFFFF;
+    }
+
+    private static boolean matchesIp(byte[] packet, int offset, byte[] ip) {
+        for (int i = 0; i < 4; i++) {
+            if (packet[offset + i] != ip[i]) return false;
+        }
+        return true;
+    }
+
+    private static int ipToInt(String ip) {
+        String[] parts = ip.split("\\.");
+        int value = 0;
+        for (String p : parts) value = (value << 8) | Integer.parseInt(p);
+        return value;
+    }
+
+    private static byte[] intToIpBytes(int value) {
+        return new byte[]{
+            (byte) ((value >> 24) & 0xFF),
+            (byte) ((value >> 16) & 0xFF),
+            (byte) ((value >> 8) & 0xFF),
+            (byte) (value & 0xFF)
+        };
+    }
+}
