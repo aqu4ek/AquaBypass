@@ -32,10 +32,10 @@ Root-права не нужны. При первом включении Android 
 ## Установка
 
 1. Скачайте подходящий APK со страницы [Releases](../../releases):
-   - `AquaBypass-1.2.1-universal.apk` — **универсальный**, подходит для любого устройства (рекомендуется).
-   - `AquaBypass-1.2.1-armeabi-v7a.apk` — 32-битные ARM.
-   - `AquaBypass-1.2.1-arm64-v8a.apk` — 64-битные ARM.
-   - `AquaBypass-1.2.1-x86.apk`, `AquaBypass-1.2.1-x86_64.apk` — x86/x86_64.
+   - `AquaBypass-1.3.0-universal.apk` — **универсальный**, подходит для любого устройства (рекомендуется).
+   - `AquaBypass-1.3.0-armeabi-v7a.apk` — 32-битные ARM.
+   - `AquaBypass-1.3.0-arm64-v8a.apk` — 64-битные ARM.
+   - `AquaBypass-1.3.0-x86.apk`, `AquaBypass-1.3.0-x86_64.apk` — x86/x86_64.
 2. Разрешите установку из неизвестных источников и установите APK.
 3. Откройте **AquaBypass**, нажмите на нужный DNS-сервер и разрешите VPN.
 
@@ -43,7 +43,7 @@ Root-права не нужны. При первом включении Android 
 
 ## Оптимизация
 
-- Нет нативных библиотек и сторонних SDK — только Java и системные API Android (Kotlin runtime отсутствует).
+- Нет нативных библиотек и сторонних SDK — только Kotlin и системные API Android (встроенная поддержка Kotlin в AGP, без AndroidX).
 - R8 (minify + shrinkResources) включён в release-сборке.
 - VPN-сервис использует фиксированный пул из 4 потоков (создаются по мере запросов и завершаются при отключении), компактные буферы 4 КБ на пакет и не держит лишних соединений.
 - Популярные DNS-подборки не входят в APK: каталог `catalog.json` лежит в репозитории и загружается по кнопке, затем кэшируется на устройстве.
@@ -69,12 +69,12 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 ## Структура проекта
 
-- `app/src/main/java/com/aqu4ek/aquabypass/MainActivity.java` — интерфейс: список DNS, статус, добавление и удаление серверов.
-- `app/src/main/java/com/aqu4ek/aquabypass/AquaVpnService.java` — VPN-сервис: перехват и пересылка DNS-запросов.
-- `app/src/main/java/com/aqu4ek/aquabypass/DnsStore.java` — пресеты, пользовательские DNS и валидация IP.
-- `app/src/main/java/com/aqu4ek/aquabypass/PersonalStore.java` — личные папки, вкладки и серверы (хранение в JSON).
-- `app/src/main/java/com/aqu4ek/aquabypass/Catalog.java` — загрузка, кэш и фильтрация популярного каталога.
-- `app/src/main/java/com/aqu4ek/aquabypass/PopularFolderActivity.java` — экран папки популярных DNS: поиск, вкладки, серверы.
+- `app/src/main/java/com/aqu4ek/aquabypass/MainActivity.kt` — интерфейс: список DNS, статус, добавление и удаление серверов.
+- `app/src/main/java/com/aqu4ek/aquabypass/AquaVpnService.kt` — VPN-сервис: перехват и пересылка DNS-запросов.
+- `app/src/main/java/com/aqu4ek/aquabypass/DnsStore.kt` — пресеты, пользовательские DNS и валидация IP.
+- `app/src/main/java/com/aqu4ek/aquabypass/PersonalStore.kt` — личные папки, вкладки и серверы (хранение в JSON).
+- `app/src/main/java/com/aqu4ek/aquabypass/Catalog.kt` — загрузка, кэш и фильтрация популярного каталога.
+- `app/src/main/java/com/aqu4ek/aquabypass/PopularFolderActivity.kt` — экран папки популярных DNS: поиск, вкладки, серверы.
 - `catalog.json` — проверенный каталог популярных DNS (10 папок, 71 вкладка, ~1200 записей, 42+ сервера), раздаётся с GitHub.
 
 ## Приватность
