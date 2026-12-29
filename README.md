@@ -29,7 +29,6 @@ Root-права не нужны. При первом включении Android 
 1. Скачайте подходящий APK со страницы [Releases](../../releases):
    - `AquaBypass-1.0.0-universal.apk` — **универсальный**, подходит для любого устройства и любого экрана (рекомендуется).
    - `AquaBypass-1.0.0-mdpi.apk`, `-hdpi`, `-xhdpi`, `-xxhdpi`, `-xxxhdpi` — облегчённые версии под конкретную плотность экрана.
-   - `AquaBypass-1.0.0.aab` — Android App Bundle для публикации в Google Play (магазин сам раздаёт нужный вариант под устройство).
 2. Разрешите установку из неизвестных источников и установите APK.
 3. Откройте **AquaBypass**, нажмите на нужный DNS-сервер и разрешите VPN.
 
@@ -59,7 +58,6 @@ export JAVA_HOME=/path/to/jdk
 export ANDROID_HOME=/path/to/Android/Sdk
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./gradlew assembleRelease   # APK: app/build/outputs/apk/release/
-./gradlew bundleRelease -PnoAbiSplits   # AAB: app/build/outputs/bundle/release/
 ```
 
 ## Структура проекта
