@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(buildRoot());
         maybeRequestNotificationPermission();
+        CatalogScheduler.schedule(this);
         refresh();
     }
 
