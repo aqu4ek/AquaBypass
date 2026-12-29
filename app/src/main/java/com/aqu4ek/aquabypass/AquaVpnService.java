@@ -43,6 +43,7 @@ public class AquaVpnService extends VpnService {
     public static final String EXTRA_NAME = "name";
     public static final String EXTRA_PRIMARY = "primary";
     public static final String EXTRA_SECONDARY = "secondary";
+    public static final String EXTRA_ERROR = "error";
 
     private static final String CHANNEL_ID = "aqua_dns_status";
     private static final int NOTIF_ID = 1001;
@@ -59,8 +60,10 @@ public class AquaVpnService extends VpnService {
 
     private ParcelFileDescriptor tunPfd;
     private Thread readThread;
+    private Thread connectThread;
     private ExecutorService workers;
     private volatile boolean stopping = true;
+    private final AtomicInteger generation = new AtomicInteger(0);
     private volatile List<InetAddress> upstreams = Collections.emptyList();
     private final AtomicInteger roundRobin = new AtomicInteger(0);
     private final AtomicInteger ipId = new AtomicInteger(1);
@@ -88,11 +91,14 @@ public class AquaVpnService extends VpnService {
             String primary = safeExtra(intent, EXTRA_PRIMARY).trim();
             String secondary = safeExtra(intent, EXTRA_SECONDARY).trim();
             if (secondary.isEmpty()) secondary = null;
+            // Must call startForeground immediately when started via startForegroundService(),
+            // otherwise Android kills the service with "did not then call startForeground".
+            startForeground(NOTIF_ID, buildConnectingNotification(name, primary));
             if (!DnsStore.isValidHost(primary)) {
-                stopVpn();
+                failStart(generation.incrementAndGet(), "Некорректный адрес DNS");
                 return START_NOT_STICKY;
             }
-            startVpn(id, name, primary, secondary);
+            startVpnAsync(id, name, primary, secondary);
             return START_NOT_STICKY;
         }
         if (!running) stopSelf();
@@ -104,17 +110,25 @@ public class AquaVpnService extends VpnService {
         return v == null ? "" : v;
     }
 
-    private synchronized void startVpn(String id, String name, String primary, String secondary) {
+    private synchronized void startVpnAsync(final String id, final String name,
+                                            final String primary, final String secondary) {
         teardown();
+        final int gen = generation.incrementAndGet();
+        connectThread = new Thread(() -> connect(gen, id, name, primary, secondary),
+            "aquabypass-connect");
+        connectThread.start();
+    }
 
+    private void connect(int gen, String id, String name, String primary, String secondary) {
+        // Hostname resolution needs the network, so it must run off the main thread.
         List<InetAddress> resolved = new ArrayList<>(4);
         addUpstreams(resolved, primary);
         if (secondary != null && !secondary.equals(primary)) {
             addUpstreams(resolved, secondary);
         }
-
+        if (gen != generation.get()) return;
         if (resolved.isEmpty()) {
-            stopVpn();
+            failStart(gen, "Не удалось определить адрес DNS: " + primary);
             return;
         }
 
@@ -136,29 +150,59 @@ public class AquaVpnService extends VpnService {
         } catch (Exception e) {
             pfd = null;
         }
-
+        if (gen != generation.get()) {
+            if (pfd != null) {
+                try {
+                    pfd.close();
+                } catch (Exception ignored) {
+                }
+            }
+            return;
+        }
         if (pfd == null) {
-            DnsStore.setActiveId(this, null);
-            removeForeground();
-            running = false;
-            stopSelf();
-            broadcastState();
+            failStart(gen, "Android отклонил VPN-подключение");
             return;
         }
 
-        tunPfd = pfd;
-        upstreams = resolved;
-        roundRobin.set(0);
-        stopping = false;
-        workers = Executors.newFixedThreadPool(4);
-        running = true;
-        DnsStore.setActiveId(this, id);
-        startForeground(NOTIF_ID, buildNotification(name, primary, secondary));
-
-        final ParcelFileDescriptor fd = pfd;
-        readThread = new Thread(() -> readLoop(fd), "aquabypass-tun");
-        readThread.start();
+        synchronized (this) {
+            if (gen != generation.get()) {
+                try {
+                    pfd.close();
+                } catch (Exception ignored) {
+                }
+                return;
+            }
+            tunPfd = pfd;
+            upstreams = resolved;
+            roundRobin.set(0);
+            stopping = false;
+            workers = Executors.newFixedThreadPool(4);
+            running = true;
+            DnsStore.setActiveId(this, id);
+            try {
+                startForeground(NOTIF_ID, buildNotification(name, primary, secondary));
+            } catch (Exception ignored) {
+            }
+            final ParcelFileDescriptor fd = pfd;
+            readThread = new Thread(() -> readLoop(fd), "aquabypass-tun");
+            readThread.start();
+        }
         broadcastState();
+    }
+
+    private void failStart(int gen, String error) {
+        if (gen != generation.get()) return;
+        teardown();
+        DnsStore.setActiveId(this, null);
+        removeForeground();
+        running = false;
+        try {
+            sendBroadcast(new Intent(ACTION_STATE_CHANGED)
+                .putExtra(EXTRA_ERROR, error)
+                .setPackage(getPackageName()));
+        } catch (Exception ignored) {
+        }
+        stopSelf();
     }
 
     private static void addUpstreams(List<InetAddress> target, String host) {
@@ -173,6 +217,7 @@ public class AquaVpnService extends VpnService {
     }
 
     private synchronized void teardown() {
+        generation.incrementAndGet();
         stopping = true;
         running = false;
         ParcelFileDescriptor pfd = tunPfd;
@@ -182,6 +227,10 @@ public class AquaVpnService extends VpnService {
                 pfd.close();
             } catch (Exception ignored) {
             }
+        }
+        if (connectThread != null) {
+            connectThread.interrupt();
+            connectThread = null;
         }
         if (readThread != null) {
             readThread.interrupt();
@@ -396,6 +445,26 @@ public class AquaVpnService extends VpnService {
 
     private int immutableFlag() {
         return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+    }
+
+    private Notification buildConnectingNotification(String name, String primary) {
+        PendingIntent openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            new Intent(this, MainActivity.class),
+            PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag()
+        );
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
+        return builder
+            .setSmallIcon(R.drawable.ic_stat_dns)
+            .setContentTitle("AquaBypass: подключение…")
+            .setContentText(name + " · " + primary)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build();
     }
 
     private Notification buildNotification(String name, String primary, String secondary) {

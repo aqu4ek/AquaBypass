@@ -91,6 +91,8 @@ public class MainActivity extends Activity {
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            String err = intent == null ? null : intent.getStringExtra(AquaVpnService.EXTRA_ERROR);
+            if (err != null) Toast.makeText(MainActivity.this, "Ошибка VPN: " + err, Toast.LENGTH_LONG).show();
             refresh();
         }
     };
