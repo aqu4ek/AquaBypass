@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.net.VpnService;
 import android.os.Build;
@@ -93,7 +94,7 @@ public class AquaVpnService extends VpnService {
             if (secondary.isEmpty()) secondary = null;
             // Must call startForeground immediately when started via startForegroundService(),
             // otherwise Android kills the service with "did not then call startForeground".
-            startForeground(NOTIF_ID, buildConnectingNotification(name, primary));
+            startForegroundCompat(buildConnectingNotification(name, primary));
             if (!DnsStore.isValidHost(primary)) {
                 failStart(generation.incrementAndGet(), "Некорректный адрес DNS");
                 return START_NOT_STICKY;
@@ -137,11 +138,19 @@ public class AquaVpnService extends VpnService {
             .addAddress(TUN_ADDRESS, 32)
             .addDnsServer(VIRTUAL_DNS1)
             .addRoute(VIRTUAL_DNS1, 32)
-            .setMtu(4200);
+            .setMtu(1500)
+            // establish() returns a non-blocking descriptor by default; without
+            // blocking mode read() fails with EAGAIN and the tunnel loop dies.
+            .setBlocking(true);
 
         if (secondary != null) {
             builder.addDnsServer(VIRTUAL_DNS2);
             builder.addRoute(VIRTUAL_DNS2, 32);
+        }
+        try {
+            // Keep our own sockets and catalog downloads out of the tunnel.
+            builder.addDisallowedApplication(getPackageName());
+        } catch (Exception ignored) {
         }
 
         ParcelFileDescriptor pfd;
@@ -180,7 +189,7 @@ public class AquaVpnService extends VpnService {
             running = true;
             DnsStore.setActiveId(this, id);
             try {
-                startForeground(NOTIF_ID, buildNotification(name, primary, secondary));
+                startForegroundCompat(buildNotification(name, primary, secondary));
             } catch (Exception ignored) {
             }
             final ParcelFileDescriptor fd = pfd;
@@ -250,6 +259,14 @@ public class AquaVpnService extends VpnService {
         broadcastState();
     }
 
+    private void startForegroundCompat(Notification notification) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(NOTIF_ID, notification);
+        }
+    }
+
     private void removeForeground() {
         if (Build.VERSION.SDK_INT >= 24) {
             stopForeground(STOP_FOREGROUND_REMOVE);
@@ -282,46 +299,63 @@ public class AquaVpnService extends VpnService {
         try {
             FileInputStream input = new FileInputStream(pfd.getFileDescriptor());
             FileOutputStream output = new FileOutputStream(pfd.getFileDescriptor());
-            byte[] buffer = new byte[4204];
+            byte[] buffer = new byte[32767];
             while (!stopping) {
                 int n;
                 try {
                     n = input.read(buffer);
                 } catch (Exception e) {
+                    if (stopping) break;
+                    // Transient error on a non-blocking/closed descriptor: stop the loop.
                     break;
                 }
-                if (n <= 0) continue;
-                try {
-                    handlePacket(buffer, n, output);
-                } catch (Exception ignored) {
+                if (n <= 0) {
+                    try {
+                        Thread.sleep(10);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                    continue;
+                }
+                int offset = 0;
+                while (offset + 20 <= n) {
+                    if ((buffer[offset] & 0xF0) != 0x40) break;
+                    int total = u16(buffer, offset + 2);
+                    if (total < 20 || offset + total > n) break;
+                    try {
+                        handlePacket(buffer, offset, total, output);
+                    } catch (Exception ignored) {
+                    }
+                    offset += total;
                 }
             }
         } catch (Exception ignored) {
         }
     }
 
-    private void handlePacket(byte[] packet, int length, FileOutputStream output) {
+    private void handlePacket(byte[] packet, int base, int length, FileOutputStream output) {
         if (length < 28) return;
-        if ((packet[0] & 0xF0) != 0x40) return;
+        if ((packet[base] & 0xF0) != 0x40) return;
 
-        int ihl = (packet[0] & 0x0F) * 4;
+        int ihl = (packet[base] & 0x0F) * 4;
         if (ihl < 20 || length < ihl + 8) return;
 
-        int totalLength = u16(packet, 2);
+        int totalLength = u16(packet, base + 2);
         if (totalLength < ihl + 8) return;
         int packetLength = Math.min(length, totalLength);
 
-        int fragField = u16(packet, 6);
+        int fragField = u16(packet, base + 6);
         if ((fragField & 0x1FFF) != 0 || (fragField & 0x2000) != 0) return;
 
-        int protocol = packet[9] & 0xFF;
+        int protocol = packet[base + 9] & 0xFF;
         if (protocol != 17) return;
 
-        if (!matchesIp(packet, 16, virtualDns1Bytes) && !matchesIp(packet, 16, virtualDns2Bytes)) return;
+        if (!matchesIp(packet, base + 16, virtualDns1Bytes)
+            && !matchesIp(packet, base + 16, virtualDns2Bytes)) return;
         byte[] dstDnsBytes = new byte[4];
-        System.arraycopy(packet, 16, dstDnsBytes, 0, 4);
+        System.arraycopy(packet, base + 16, dstDnsBytes, 0, 4);
 
-        int udpOffset = ihl;
+        int udpOffset = base + ihl;
         int srcPort = u16(packet, udpOffset);
         int dstPort = u16(packet, udpOffset + 2);
         if (dstPort != 53) return;
@@ -329,13 +363,13 @@ public class AquaVpnService extends VpnService {
         int udpLength = u16(packet, udpOffset + 4);
         if (udpLength < 8) return;
         int payloadOffset = udpOffset + 8;
-        int payloadLength = Math.min(udpLength - 8, packetLength - payloadOffset);
+        int payloadLength = Math.min(udpLength - 8, base + packetLength - payloadOffset);
         if (payloadLength < 12) return;
 
         byte[] query = new byte[payloadLength];
         System.arraycopy(packet, payloadOffset, query, 0, payloadLength);
         byte[] clientIp = new byte[4];
-        System.arraycopy(packet, 12, clientIp, 0, 4);
+        System.arraycopy(packet, base + 12, clientIp, 0, 4);
         int clientPort = srcPort;
 
         ExecutorService pool = workers;
@@ -344,6 +378,7 @@ public class AquaVpnService extends VpnService {
             pool.execute(() -> {
                 try {
                     byte[] response = resolve(query);
+                    if (response == null) response = buildServfail(query);
                     if (response == null) return;
                     byte[] out = buildResponse(clientIp, clientPort, dstDnsBytes, response);
                     synchronized (output) {
@@ -361,11 +396,37 @@ public class AquaVpnService extends VpnService {
         }
     }
 
+    private static byte[] buildServfail(byte[] query) {
+        if (query == null || query.length < 12) return null;
+        int qdCount = u16(query, 4);
+        int pos = 12;
+        for (int q = 0; q < qdCount; q++) {
+            while (pos < query.length) {
+                int len = query[pos] & 0xFF;
+                pos++;
+                if (len == 0) break;
+                if ((len & 0xC0) != 0) return null;
+                pos += len;
+            }
+            pos += 4;
+            if (pos > query.length) return null;
+        }
+        byte[] out = new byte[pos];
+        System.arraycopy(query, 0, out, 0, pos);
+        int origFlags = u16(query, 2);
+        int newFlags = (origFlags & 0x0100) | 0x8000 | 0x0080 | 0x0002;
+        writeU16(out, 2, newFlags);
+        writeU16(out, 6, 0);
+        writeU16(out, 8, 0);
+        writeU16(out, 10, 0);
+        return out;
+    }
+
     private byte[] resolve(byte[] query) {
         List<InetAddress> ups = upstreams;
         if (ups.isEmpty()) return null;
         int start = roundRobin.getAndIncrement();
-        int timeout = ups.size() > 1 ? 3000 : 4500;
+        int timeout = 2000;
         for (int attempt = 0; attempt < ups.size(); attempt++) {
             int idx = ((start + attempt) % ups.size() + ups.size()) % ups.size();
             InetAddress upstream = ups.get(idx);
