@@ -205,7 +205,10 @@ public class PopularFolderActivity extends Activity {
         loadButton.setClickable(true);
         loadButton.setFocusable(true);
         loadButton.setLayoutParams(lpMatchWrap(dp(10), 0));
-        loadButton.setOnClickListener(v -> startDownload());
+        loadButton.setOnClickListener(v -> {
+            if (Catalog.isManualRunning()) return;
+            startDownload();
+        });
         root.addView(loadButton);
 
         tabsContainer = new LinearLayout(this);
@@ -239,44 +242,30 @@ public class PopularFolderActivity extends Activity {
                 "\n" + Catalog.UPDATE_NOTE
             : "Надо загрузить.  ·  Проверенные\n" + Catalog.UPDATE_NOTE);
         footerText.setLineSpacing(dp(2), 1f);
-        loadButton.setVisibility(cached ? View.GONE : View.VISIBLE);
+        loadButton.setVisibility(View.VISIBLE);
+        if (!loading) {
+            loadButton.setText(cached ? "Обновить DNS-сервера сейчас" : "Загрузить список");
+        }
         searchInput.setVisibility(cached ? View.VISIBLE : View.GONE);
     }
 
     private void startDownload() {
-        if (loading) return;
+        if (loading || Catalog.isManualRunning()) return;
         loading = true;
-        loadButton.setEnabled(false);
-        loadButton.setText("Загрузка...");
         hideKeyboard();
-        new Thread(() -> {
-            boolean success;
-            String err = null;
-            try {
-                Catalog.download(getApplicationContext());
-                success = true;
-            } catch (Exception e) {
-                success = false;
-                err = e.getMessage();
+        final long before = Catalog.cachedTime(this);
+        loadButton.setText("Обновление...");
+        Catalog.refreshNow(this, () -> {
+            loading = false;
+            allTabs.clear();
+            allTabs.addAll(Catalog.tabsFor(PopularFolderActivity.this, folderId));
+            renderTabs();
+            if (Catalog.cachedTime(PopularFolderActivity.this) > before) {
+                Toast.makeText(PopularFolderActivity.this, "Список обновлён", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(PopularFolderActivity.this, "Не удалось обновить список", Toast.LENGTH_LONG).show();
             }
-            final boolean ok = success;
-            final String error = err;
-            runOnUiThread(() -> {
-                loading = false;
-                loadButton.setEnabled(true);
-                loadButton.setText("Загрузить список");
-                if (ok) {
-                    allTabs.clear();
-                    allTabs.addAll(Catalog.tabsFor(PopularFolderActivity.this, folderId));
-                    refreshFooter();
-                    renderTabs();
-                    Toast.makeText(this, "Список загружен", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Не удалось загрузить: " + error, Toast.LENGTH_LONG).show();
-                    refreshFooter();
-                }
-            });
-        }, "aquabypass-catalog").start();
+        });
     }
 
     private void renderTabs() {

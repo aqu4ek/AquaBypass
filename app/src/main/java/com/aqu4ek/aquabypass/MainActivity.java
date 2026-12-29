@@ -598,6 +598,24 @@ public class MainActivity extends Activity {
         intro.setPadding(dp(2), 0, dp(2), dp(6));
         content.addView(intro);
 
+        final boolean running = Catalog.isManualRunning();
+        TextView refreshBtn = tv(running ? "Обновление..." : "Обновить DNS-сервера сейчас", 13f, ACCENT, true);
+        refreshBtn.setGravity(Gravity.CENTER);
+        refreshBtn.setPadding(dp(14), dp(11), dp(14), dp(11));
+        refreshBtn.setBackground(new RippleDrawable(
+            ColorStateList.valueOf(0x33B266FF),
+            rounded(0xFF1A1230, 12, ACCENT_DARK, 1),
+            null));
+        refreshBtn.setClickable(true);
+        refreshBtn.setFocusable(true);
+        refreshBtn.setLayoutParams(lpMatchWrap(0, dp(8)));
+        refreshBtn.setOnClickListener(v -> {
+            if (Catalog.isManualRunning()) return;
+            Catalog.refreshNow(this, () -> refresh());
+            refresh();
+        });
+        content.addView(refreshBtn);
+
         boolean cached = Catalog.hasCache(this);
         String footerText = (cached
             ? Catalog.formatTime(Catalog.cachedTime(this)) + "  |  Проверенные"

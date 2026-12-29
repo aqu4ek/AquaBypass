@@ -57,6 +57,7 @@ final class Catalog {
     private static final long MSK_OFFSET_MS = 3L * 60 * 60 * 1000;
     private static final long DAY_MS = 24L * 60 * 60 * 1000;
     private static final AtomicBoolean autoRunning = new AtomicBoolean(false);
+    private static final AtomicBoolean manualRunning = new AtomicBoolean(false);
 
     private static final String PREFS = "aqua_catalog";
     private static final String KEY_RAW = "catalog_raw";
@@ -132,6 +133,33 @@ final class Catalog {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(onDone);
             }
         }, "aquabypass-catalog-auto").start();
+    }
+
+    static boolean isManualRunning() {
+        return manualRunning.get();
+    }
+
+    /**
+     * Immediate refresh triggered by the user: shows "Обновление DNS-серверов" in the
+     * notification shade, downloads the catalog, hides the notification and calls onDone
+     * on the main thread.
+     */
+    static void refreshNow(final Context context, final Runnable onDone) {
+        if (!manualRunning.compareAndSet(false, true)) return;
+        final Context app = context.getApplicationContext();
+        CatalogNotify.show(app);
+        new Thread(() -> {
+            try {
+                download(app);
+            } catch (Exception ignored) {
+            } finally {
+                manualRunning.set(false);
+                CatalogNotify.cancel(app);
+            }
+            if (onDone != null) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(onDone);
+            }
+        }, "aquabypass-catalog-manual").start();
     }
 
     static String formatTime(long millis) {
