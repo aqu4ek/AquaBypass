@@ -1,6 +1,7 @@
 package com.aqu4ek.aquabypass;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -18,10 +19,15 @@ import android.widget.Toast;
 
 public class SettingsActivity extends Activity {
 
+    private String appliedIconBg;
+    private String appliedIconColor;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Theme.apply(this);
+        appliedIconBg = Theme.iconBg;
+        appliedIconColor = Theme.iconColorKey;
         rebuild();
     }
 
@@ -70,7 +76,62 @@ public class SettingsActivity extends Activity {
         return p;
     }
 
+    private boolean isIconChanged() {
+        return !(Theme.iconBg.equals(appliedIconBg) && Theme.iconColorKey.equals(appliedIconColor));
+    }
+
+    private void restartApp() {
+        Theme.applyIcon(this);
+        try {
+            Intent intent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+            }
+        } catch (Exception ignored) {
+        }
+        finishAffinity();
+    }
+
+    private View buildRestartBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), dp(12), dp(16), dp(12));
+        bar.setBackground(rounded(MainActivity.CARD, 16, MainActivity.ACCENT, 1));
+
+        TextView msg = tv("Для применения иконки нужен перезапуск", 12f, MainActivity.TEXT, true);
+        msg.setLayoutParams(new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(msg);
+
+        TextView restart = tv("Перезапустить", 13f, MainActivity.CARD, true);
+        restart.setGravity(Gravity.CENTER);
+        restart.setPadding(dp(12), dp(9), dp(12), dp(9));
+        restart.setBackground(new RippleDrawable(
+            ColorStateList.valueOf(0x44FFFFFF),
+            rounded(MainActivity.ACCENT, 12, MainActivity.ACCENT, 0),
+            null));
+        restart.setClickable(true);
+        restart.setFocusable(true);
+        restart.setOnClickListener(v -> restartApp());
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMarginStart(dp(10));
+        bar.addView(restart, rlp);
+
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.setMargins(dp(14), dp(8), dp(14), dp(14));
+        bar.setLayoutParams(barLp);
+        return bar;
+    }
+
     private View buildRoot() {
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        wrapper.setBackgroundColor(MainActivity.BG);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(MainActivity.BG);
         scroll.setFillViewport(true);
@@ -96,7 +157,14 @@ public class SettingsActivity extends Activity {
         root.addView(buildThemeCard());
         root.addView(buildAccentCard());
         root.addView(buildIconCard());
-        return scroll;
+
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        wrapper.addView(scroll);
+        if (isIconChanged()) {
+            wrapper.addView(buildRestartBar());
+        }
+        return wrapper;
     }
 
     private LinearLayout sectionCard(String title) {
